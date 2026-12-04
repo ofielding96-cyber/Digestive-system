@@ -56,6 +56,7 @@ export class Minimap {
     let x, y;
     if (track.tube === 'vil') [x, y] = [160, 222];
     else [x, y] = at((track.mainK ?? 0) / this.world.main.sps);
-    this.marker.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    const tf = `translate(${x.toFixed(1)},${y.toFixed(1)})`;
+    if (tf !== this._tf) { this._tf = tf; this.marker.setAttribute('transform', tf); }
   }
 }

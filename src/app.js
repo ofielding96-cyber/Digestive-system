@@ -354,7 +354,7 @@ export class App {
       this.audio.speak(speakText, () => { listen.dataset.on = '0'; listen.textContent = t('card.listen'); });
     } }, t('card.listen'));
     const top = h('div', { class: 'card-top' },
-      h('div', {}, h('span', { class: 'tag' }, `Checkpoint ${cp.n}`), def.ext ? h('span', { class: 'tag ext', title: 'This name or detail goes beyond the GCSE specification' }, t('card.ext')) : null),
+      h('div', {}, h('span', { class: 'tag' }, `Checkpoint ${cp.n}`), def.ext ? h('span', { class: 'tag ext', title: 'Enrichment: some names or detail on this card go beyond the GCSE specification. The structure → function point is still examinable.' }, t('card.ext')) : h('span', { class: 'tag gcse', title: 'Examinable content for AQA GCSE Biology 8461' }, t('card.gcse'))),
       h('button', { class: 'icon-btn', 'aria-label': 'Close information card', onclick: () => this.closeCard() }, '✕'));
     const q = def.q ? { id: def.id + '_q', ao: def.q.ao || (def.q.type === 'short' ? 'AO2' : 'AO1'), ...def.q,
       marks: def.q.type === 'short' ? (Number((def.q.prompt.match(/\((\d) marks?\)/) || [])[1]) || Math.min(3, def.q.points.length)) : 1 } : null;
@@ -510,6 +510,30 @@ export class App {
   }
 
   // ---------- frame ----------
+  /** keep the centred legend and navbar from covering the side panels on smaller screens (checked ~3× a second) */
+  fitLayout(time) {
+    if (time - (this._fitT ?? -1) < 0.3) return; this._fitT = time;
+    const $ = (id) => document.getElementById(id), vis = (el) => el && !el.hidden && el.offsetParent !== null;
+    const panel = $('panel-left'), nav = $('navbar'), leg = $('legend'), tr = $('tracker');
+    const pOn = vis(panel), pr = pOn ? panel.getBoundingClientRect() : null;
+    let ph = '';
+    if (pOn && vis(nav)) { const nr = nav.getBoundingClientRect(); if (nr.left < pr.right + 8 && nr.right > pr.left - 8) ph = Math.max(140, Math.floor(nr.top - 10 - pr.top)) + 'px'; }
+    if (panel.style.getPropertyValue('--panel-max') !== ph) { if (ph) panel.style.setProperty('--panel-max', ph); else panel.style.removeProperty('--panel-max'); }
+    if (vis(leg)) {
+      const W = window.innerWidth, L = pOn ? pr.right + 10 : 12, R = vis(tr) ? tr.getBoundingClientRect().left - 10 : W - 12;
+      const lr = leg.getBoundingClientRect(), natural = !leg.style.left;
+      const clash = natural ? (lr.left < L || lr.right > R) : true;
+      const want = clash && R - L >= 180 ? { left: Math.round((L + R) / 2) + 'px', maxWidth: Math.round(R - L) + 'px' } : { left: '', maxWidth: '' };
+      if (leg.style.left !== want.left || leg.style.maxWidth !== want.maxWidth) { leg.style.left = want.left; leg.style.maxWidth = want.maxWidth;
+      }
+      // if the gap became wide enough, try the natural centred position again next time
+      else if (!natural && R - L > 760) { leg.style.left = ''; leg.style.maxWidth = ''; }
+    }
+    // toasts sit just below the legend when it is shown (it can wrap onto two lines on smaller screens)
+    const toasts = $('toasts'); if (toasts) { const tt = vis(leg) ? Math.max(112, Math.round(leg.getBoundingClientRect().bottom + 8)) + 'px' : '';
+      if (toasts.style.top !== tt) toasts.style.top = tt; }
+  }
+
   frame(dt, time) {
     this.nav.update(dt);
     const bs = Number(this.settings.get('bioSpeed')) || 1;
@@ -522,6 +546,7 @@ export class App {
     if (this.nav.locked && target) { prompt.hidden = false; prompt.textContent = `Press E to examine: ${target.def.title}`; }
     else if (!prompt.hidden) prompt.hidden = true;
     this.minimap.update(this.nav.track);
+    this.fitLayout(time);
     const reg = this.world.regionName(this.nav.track);
     const lv = this.world.scaleLevel;
     if (reg !== this.lastRegion || lv !== this.lastLevel) {

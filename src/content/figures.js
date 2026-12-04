@@ -26,13 +26,13 @@ export const FIG_SYSTEM = `<svg viewBox="0 0 320 360" role="img" aria-label="Sim
 // pH vs rate (amylase). Illustrative data.
 const pts = [[4, 0.006], [5, 0.014], [6, 0.025], [7, 0.033], [8, 0.02], [9, 0.009]];
 const X = (p) => 50 + (p - 3) * 40, Y = (r) => 200 - r * 4800;
-export const FIG_PH_GRAPH = `<svg viewBox="0 0 330 240" role="img" aria-label="Line graph of rate of reaction against pH for amylase. Rate rises from pH 4 to a peak at pH 7 (0.033 per second) then falls to pH 9." class="fig">
+export const FIG_PH_GRAPH = `<svg viewBox="0 0 330 240" role="img" aria-label="Illustrative data, not real results. Line graph of rate of reaction against pH for amylase. Rate rises from pH 4 to a peak at pH 7 (0.033 per second) then falls to pH 9." class="fig">
 <rect width="330" height="240" fill="#0f1c26"/>
 <g stroke="#4a6274" stroke-width="1">${[0, 0.01, 0.02, 0.03, 0.04].map(r => `<line x1="50" x2="310" y1="${Y(r)}" y2="${Y(r)}"/>`).join('')}</g>
 <g stroke="#cfe" stroke-width="1.5"><line x1="50" y1="200" x2="310" y2="200"/><line x1="50" y1="200" x2="50" y2="${Y(0.04)}"/></g>
 <g font-family="system-ui,sans-serif" font-size="11" fill="#d8e6ee">${[3, 4, 5, 6, 7, 8, 9].map(p => `<text x="${X(p) - 3}" y="216">${p}</text>`).join('')}
 ${[0, 0.01, 0.02, 0.03, 0.04].map(r => `<text x="8" y="${Y(r) + 4}">${r.toFixed(2)}</text>`).join('')}
-<text x="160" y="234">pH</text><text x="4" y="12">Rate (1/time) in s⁻¹</text></g>
+<text x="160" y="234">pH</text><text x="4" y="12">Rate (1/time) in s⁻¹</text><text x="322" y="12" text-anchor="end" font-style="italic" fill="#f2c46d">Illustrative data</text></g>
 <polyline fill="none" stroke="#2fd3c2" stroke-width="2.5" points="${pts.map(([p, r]) => `${X(p)},${Y(r)}`).join(' ')}"/>
 ${pts.map(([p, r]) => `<rect x="${X(p) - 4}" y="${Y(r) - 4}" width="8" height="8" fill="#fff" stroke="#2fd3c2"/>`).join('')}
 </svg>`;
@@ -40,11 +40,11 @@ ${pts.map(([p, r]) => `<rect x="${X(p) - 4}" y="${Y(r) - 4}" width="8" height="8
 // Temperature vs rate. Illustrative.
 const tp = [[10, 0.2], [20, 0.42], [30, 0.72], [37, 0.95], [45, 0.6], [55, 0.12], [60, 0.02]];
 const XT = (t) => 50 + t * 4.2, YT = (r) => 200 - r * 170;
-export const FIG_TEMP_GRAPH = `<svg viewBox="0 0 330 240" role="img" aria-label="Line graph of relative rate of an enzyme reaction against temperature. Rate rises to a peak at about 37 degrees Celsius then falls steeply to almost zero by 60 degrees." class="fig">
+export const FIG_TEMP_GRAPH = `<svg viewBox="0 0 330 240" role="img" aria-label="Illustrative data, not real results. Line graph of relative rate of an enzyme reaction against temperature. Rate rises to a peak at about 37 degrees Celsius then falls steeply to almost zero by 60 degrees." class="fig">
 <rect width="330" height="240" fill="#0f1c26"/>
 <g stroke="#cfe" stroke-width="1.5"><line x1="50" y1="200" x2="310" y2="200"/><line x1="50" y1="200" x2="50" y2="20"/></g>
 <g font-family="system-ui,sans-serif" font-size="11" fill="#d8e6ee">${[0, 10, 20, 30, 40, 50, 60].map(t => `<text x="${XT(t) - 6}" y="216">${t}</text>`).join('')}
-<text x="130" y="234">Temperature / °C</text><text x="4" y="12">Relative rate</text></g>
+<text x="130" y="234">Temperature / °C</text><text x="4" y="12">Relative rate</text><text x="322" y="12" text-anchor="end" font-style="italic" fill="#f2c46d">Illustrative data</text></g>
 <polyline fill="none" stroke="#2fd3c2" stroke-width="2.5" points="${tp.map(([t, r]) => `${XT(t)},${YT(r)}`).join(' ')}"/>
 ${tp.map(([t, r]) => `<circle cx="${XT(t)}" cy="${YT(r)}" r="4" fill="#fff" stroke="#2fd3c2"/>`).join('')}
 </svg>`;

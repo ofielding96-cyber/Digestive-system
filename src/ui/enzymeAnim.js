@@ -9,7 +9,7 @@ const ENZ = {
   lipase: { name: 'Lipase', sub: 'lipid', opt: 7.5, col: '#e8a060', site: 'tri' }
 };
 const SUB = {
-  starch: { name: 'Starch → sugars (glucose)', shape: 'hex', col: '#e8e2c0', prod: '#ffd37a' },
+  starch: { name: 'Starch → maltose (sugar)', shape: 'hex', col: '#e8e2c0', prod: '#ffd37a' },
   protein: { name: 'Protein → amino acids', shape: 'dia', col: '#a9d8ff', prod: '#7fd0ff' },
   lipid: { name: 'Lipid → fatty acids + glycerol', shape: 'tri', col: '#ffe08a', prod: '#f6b04a' }
 };

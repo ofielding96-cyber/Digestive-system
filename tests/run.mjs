@@ -42,6 +42,14 @@ ok(new Set(allQ.map(q => q.id)).size === allQ.length, 'question ids unique');
 ok(EXAM.flatMap(s => s.questions).filter(q => q.type === 'extended').length >= 2 && EXAM.flatMap(s => s.questions).filter(q => q.type === 'extended').every(q => q.marks === 6 && q.levels?.length), 'two 6-mark extended responses, self-assessed with levels of response');
 ok(['AO1', 'AO2', 'AO3'].every(a => allQ.some(q => q.ao === a)), 'AO1, AO2 and AO3 all assessed');
 ok(Object.values(EXPEDITIONS).length === 3, 'Express, Core and Full expeditions');
+// QA 1.1 science/assessment regressions
+ok(/maltose/.test(VOCAB.amylase) && /maltose/.test(VOCAB.maltose || '') && /salivary glands and the pancreas/.test(VOCAB.amylase), 'amylase → maltose; amylase made in salivary glands and pancreas');
+ok(/metabolism/.test(VOCAB.excretion) && !/metabolism/.test(VOCAB.egestion.replace('Most of faeces', '')) && /egestion/.test(VOCAB.excretion), 'egestion and excretion defined distinctly');
+{ const qs = new Map(HOTSPOTS.map(x => [JSON.stringify(x.q?.prompt), x.id])); const dup = allQ.filter(q => qs.has(JSON.stringify(q.prompt)));
+  ok(dup.length === 0, 'no hotspot quick check repeats a challenge/exam question' + (dup.length ? ` (${dup.map(q => q.id)})` : '')); }
+{ const d1 = EXAM.flatMap(s => s.questions).find(q => q.id === 'e_d1'); const am = d1?.pairs.find(p => /amylase/i.test(p.left));
+  ok(am && /salivary/i.test(am.answer) && /pancreas/i.test(am.answer) && !/intestine/i.test(am.answer), 'exam: amylase production sites are salivary glands and pancreas'); }
+{ const c2 = EXAM.flatMap(s => s.questions).find(q => q.id === 'e_c2'); ok(c2 && c2.items.some(i => /35/.test(i)), 'pH practical method uses a ~35 °C water bath (AQA method)'); }
 ok(EXPEDITIONS.express.stops.every(id => STOPS.some(s => s.id === id)) && EXPEDITIONS.express.hotspots.every(id => HOTSPOTS.some(x => x.id === id)), 'Express ids exist');
 
 // ---------------------------------------------------------------- 2. browser
@@ -89,6 +97,7 @@ if (chromium) {
     await page.evaluate(() => { const a = window.__expedition; a.openCard(a.hotspots.items[0].def); });
     ok(await page.isVisible('#card h2'), 'hotspot information card opens');
     ok(await page.evaluate(() => /Structure → function/.test(document.getElementById('card').textContent)), 'card shows structure → function');
+    ok(await page.evaluate(() => !!document.querySelector('#card .tag.gcse, #card .tag.ext')), 'card states GCSE content or Beyond GCSE enrichment');
     await page.evaluate(() => window.__expedition.closeCard());
     // journal tabs
     await page.click('#btn-journal');
@@ -116,13 +125,14 @@ if (chromium) {
     // required practical: run one full pH trial
     await page.click('#btn-invest'); await page.waitForTimeout(200);
     await (await page.$$('.modal .card .btn.primary'))[1].click();
-    await page.click('text=1. Add iodine'); await page.click('text=2. Warm tubes'); await page.click('text=3. Mix');
+    await page.click('text=1. Add iodine'); await page.click('text=2. Warm tubes'); await page.click('text=3. Add starch');
     for (let i = 0; i < 8; i++) await page.click('text=4. Take a sample now');
     await page.click('text=5. Iodine stayed');
     const inv = await page.evaluate(() => JSON.parse(localStorage.getItem('digestiveExpedition.progress.v1') || '{}').investigations?.B?.results);
     await page.waitForTimeout(400);
     const invB = await page.evaluate(() => window.__expedition.store.inv('B').results);
     ok(invB && Object.keys(invB).length === 1, 'pH practical records a timed result');
+    ok(await page.evaluate(() => /Simulated data/.test(document.querySelector('.modal .ft-graph')?.textContent || '') && /Simulated results/.test(document.querySelector('.modal .res-table caption')?.textContent || '')), 'practical graph and table are marked as simulated data');
     await page.keyboard.press('Escape');
     // enzyme animation + anatomy
     await page.evaluate(() => window.__expedition.travelToId('jejunum', true)); await page.waitForTimeout(1500);

@@ -64,3 +64,13 @@ export function toast(msg, kind = 'info', ms = 4200) {
   setTimeout(() => t.remove(), ms + 500);
   while (box.children.length > 4) box.firstChild.remove();
 }
+
+// ---- autosave for text boxes: short debounce, plus save on blur and when the page is closed or reloaded
+const PENDING_SAVES = new Set();
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => [...PENDING_SAVES].forEach(f => f()));
+export function autosave(ta, save, ms = 300, onInput = null) {
+  let t; const flush = () => { clearTimeout(t); if (PENDING_SAVES.delete(flush)) save(ta.value); };
+  ta.addEventListener('input', () => { onInput && onInput(); clearTimeout(t); PENDING_SAVES.add(flush); t = setTimeout(flush, ms); });
+  ta.addEventListener('blur', flush);
+  return flush;
+}

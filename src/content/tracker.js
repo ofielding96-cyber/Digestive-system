@@ -2,7 +2,7 @@
 // For starch / protein / lipid: [still large molecules, small soluble products in the gut, absorbed] (percent).
 // Water: [in the gut contents, absorbed]. Fibre is not digested by human enzymes.
 export const NUTRIENTS = [
-  { id: 'starch', name: 'Starch (bread)', products: 'sugars → glucose', shape: '⬡', cls: 'n-starch' },
+  { id: 'starch', name: 'Starch (bread)', products: 'maltose → glucose', shape: '⬡', cls: 'n-starch' },
   { id: 'protein', name: 'Protein (egg)', products: 'amino acids', shape: '◆', cls: 'n-protein' },
   { id: 'lipid', name: 'Lipid (olive oil)', products: 'fatty acids + glycerol', shape: '▲', cls: 'n-lipid' },
   { id: 'water', name: 'Water', products: 'not digested – absorbed', shape: '●', cls: 'n-water' },
@@ -11,7 +11,7 @@ export const NUTRIENTS = [
 
 export const TRACK = {
   mouth: { starch: [96, 4, 0], protein: [100, 0, 0], lipid: [100, 0, 0], water: [100, 0], fibre: 'intact',
-    note: { starch: 'Salivary amylase starts on starch', protein: 'Not yet digested', lipid: 'Not yet digested', water: 'Saliva adds water', fibre: 'Chewed into pieces only' } },
+    note: { starch: 'Salivary amylase starts starch → maltose', protein: 'Not yet digested', lipid: 'Not yet digested', water: 'Saliva adds water', fibre: 'Chewed into pieces only' } },
   pharynx: { starch: [95, 5, 0], protein: [100, 0, 0], lipid: [100, 0, 0], water: [100, 0], fibre: 'intact',
     note: { starch: 'Amylase still working in the bolus', protein: 'Not yet digested', lipid: 'Not yet digested', water: 'Moving with the bolus', fibre: 'Intact' } },
   oesophagus: { starch: [93, 7, 0], protein: [100, 0, 0], lipid: [100, 0, 0], water: [100, 0], fibre: 'intact',
@@ -21,9 +21,9 @@ export const TRACK = {
   pylorus: { starch: [90, 10, 0], protein: [75, 25, 0], lipid: [100, 0, 0], water: [100, 0], fibre: 'intact',
     note: { starch: 'Leaving a little at a time', protein: 'Protein digestion continuing', lipid: 'Large drops', water: 'In chyme', fibre: 'Intact' } },
   duodenum: { starch: [55, 40, 5], protein: [55, 40, 5], lipid: [70, 25, 5], water: [95, 5], fibre: 'intact',
-    note: { starch: 'Pancreatic amylase', protein: 'Pancreatic protease', lipid: 'Bile emulsifies; lipase starts', water: 'Bile and pancreatic juice add water', fibre: 'Intact' } },
+    note: { starch: 'Pancreatic amylase: starch → maltose', protein: 'Pancreatic protease', lipid: 'Bile emulsifies; lipase starts', water: 'Bile and pancreatic juice add water', fibre: 'Intact' } },
   jejunum: { starch: [15, 30, 55], protein: [20, 30, 50], lipid: [25, 30, 45], water: [55, 45], fibre: 'intact',
-    note: { starch: 'Carbohydrases make glucose; absorbed', protein: 'Proteases make amino acids; absorbed', lipid: 'Lipase makes fatty acids + glycerol; absorbed', water: 'Much water absorbed here', fibre: 'Intact' } },
+    note: { starch: 'Carbohydrases in the lining: maltose → glucose; absorbed', protein: 'Proteases make amino acids; absorbed', lipid: 'Lipase makes fatty acids + glycerol; absorbed', water: 'Much water absorbed here', fibre: 'Intact' } },
   ileum: { starch: [3, 7, 90], protein: [5, 7, 88], lipid: [6, 8, 86], water: [25, 75], fibre: 'intact',
     note: { starch: 'Most glucose absorbed', protein: 'Most amino acids absorbed', lipid: 'Most products absorbed', water: 'Most water absorbed in the small intestine', fibre: 'Intact' } },
   villus: { starch: [3, 7, 90], protein: [5, 7, 88], lipid: [6, 8, 86], water: [25, 75], fibre: 'intact',

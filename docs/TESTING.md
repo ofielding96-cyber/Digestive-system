@@ -10,17 +10,18 @@
 - There are 8 checkpoints. The route runs from mouth to anus with no stop inside an accessory organ. Every stop has nutrient-tracker data.
 - Every challenge, exam, field-task and tracker question has an AO tag, and AO1, AO2 and AO3 are all assessed. Question ids are unique.
 - There are two 6-mark extended responses, self-assessed using levels.
+- Science regressions (1.1.0): amylase → maltose and its production sites; egestion and excretion defined distinctly; no hotspot quick check repeats a challenge or exam question; the pH practical uses a ~35 °C water bath.
 - The Express, Core and Full definitions refer only to stops and hotspots that exist.
 
 ### Browser checks (headless Chromium, software WebGL)
 - **Loading:** the app boots, every asset loads with relative paths, the briefing appears on first visit, and no console errors occur.
 - **Saving:** localStorage keys all start with `digestiveExpedition.`.
 - **3D world:** guided travel reaches all 13 stops.
-- **Panels and cards:** the tracker HUD renders and is labelled illustrative. A hotspot card opens and shows structure → function.
+- **Panels and cards:** the tracker HUD renders and is labelled illustrative. A hotspot card opens, shows structure → function, and says whether it is GCSE content or Beyond GCSE enrichment.
 - **Journal:** it has 9 tabs. The summary shows marks by AO, and progress autosaves.
 - **Investigations and views:**
   - Investigations A–D open and are labelled virtual.
-  - The pH practical records a timed trial.
+  - The pH practical records a timed trial. Its graph and results table are marked as simulated data.
   - The enzyme animation shows its model caveat.
   - The anatomy view distinguishes accessory organs.
 - **Report:** it downloads as HTML and includes the AO breakdown with self-assessed marks.
@@ -30,7 +31,7 @@
   - the mouse is never locked automatically
   - H opens help from the keyboard
 
-Last run: **44 passed, 0 failed**, in headless Chromium with SwiftShader. These checks do **not** replace testing on real devices.
+Last run: **51 passed, 0 failed**, in headless Chromium with SwiftShader. These checks do **not** replace testing on real devices.
 
 `tests/dev/smoke.js` is a developer harness for screenshots of each stop and triangle counts.
 

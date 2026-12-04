@@ -6,7 +6,7 @@ export const STRINGS = {
     'nav.guided': 'Guided trip', 'nav.free': 'Free explore', 'nav.prev': '◀ Previous', 'nav.skip': 'Skip ▶▶',
     'panel.challenge': 'Start checkpoint challenge', 'panel.review': 'Review checkpoint challenge', 'panel.observe': 'Record an observation',
     'card.listen': '▶ Listen', 'card.stop': '■ Stop', 'card.what': 'What you are looking at', 'card.sf': 'Structure → function', 'card.vocab': 'Key vocabulary',
-    'card.misc': 'Common misconception', 'card.check': 'Quick check', 'card.ext': 'Beyond GCSE'
+    'card.misc': 'Common misconception', 'card.check': 'Quick check', 'card.ext': 'Includes Beyond GCSE enrichment', 'card.gcse': 'GCSE content'
   }
 };
 let lang = 'en-GB';

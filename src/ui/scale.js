@@ -89,7 +89,7 @@ function enzymeMesh() {
 
 const SPECIMENS = {
   starch: { name: 'Starch (part of a molecule)', type: 'Large carbohydrate · insoluble', size: 'Each glucose unit ≈ 1 nm. A starch molecule can contain thousands of glucose units.',
-    facts: ['A long chain of glucose units joined together (with branches).', 'Too large to be absorbed – it must be digested by carbohydrases (amylase) into sugars.', 'Iodine solution turns blue-black with starch.'],
+    facts: ['A long chain of glucose units joined together (with branches).', 'Too large to be absorbed – amylase digests it to maltose, then other carbohydrases digest maltose to glucose.', 'Iodine solution turns blue-black with starch.'],
     build: (g, L) => { const pts = []; for (let i = 0; i < 12; i++) { const r = ring(); r.position.set(-2.2 + i * 0.4, Math.sin(i * 0.7) * 0.3, Math.cos(i * 0.7) * 0.3); g.add(r); pts.push(r); }
       for (let i = 0; i < 4; i++) { const r = ring(); r.position.set(0.2 + i * 0.35, 0.5 + i * 0.36, 0.1); g.add(r); }
       L('Glucose unit', pts[2]); L('Branch', g.children[14]); } },

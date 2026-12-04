@@ -22,7 +22,7 @@ export const STOPS = [
 export const CHECKPOINTS = [
   { id: 'c1', n: 1, title: 'Mouth & pharynx', stops: ['mouth', 'pharynx'], organ: 'Mouth',
     brief: 'The meal arrives: bread (mostly starch), egg (mostly protein) and olive oil (mostly lipid). Teeth break the food into smaller pieces, saliva mixes in, and the tongue shapes a soft ball of food – a bolus – ready to swallow.',
-    focus: 'Mechanical and chemical digestion, surface area, salivary amylase (starch → sugars) and swallowing.', investigation: null },
+    focus: 'Mechanical and chemical digestion, surface area, salivary amylase (starch → maltose) and swallowing.', investigation: null },
   { id: 'c2', n: 2, title: 'Oesophagus', stops: ['oesophagus'], organ: 'Oesophagus',
     brief: 'A muscular tube from the throat to the stomach. Watch the waves of muscle contraction push the bolus along behind you.',
     focus: 'Peristalsis; the difference between moving food and digesting it.', investigation: null },

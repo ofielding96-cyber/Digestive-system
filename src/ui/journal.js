@@ -1,4 +1,4 @@
-import { h, openModal } from './dom.js';
+import { h, openModal, autosave } from './dom.js';
 import { CHECKPOINTS, STOPS } from '../content/stops.js';
 import { HOTSPOTS } from '../content/hotspots.js';
 import { EXAM } from '../content/questions.js';
@@ -68,8 +68,7 @@ export function digestiveDiagram(found) {
 function textBox(store, bucket, id, rows = 4, placeholder = '') {
   const ta = h('textarea', { rows, placeholder, 'aria-label': placeholder || 'Your response' });
   ta.value = store.data[bucket][id] || '';
-  let t; ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => store.setText(bucket, id, ta.value), 300); });
-  ta.addEventListener('blur', () => store.setText(bucket, id, ta.value));
+  autosave(ta, (v) => store.setText(bucket, id, v));
   return ta;
 }
 
@@ -97,7 +96,7 @@ export function openJournal(app, startTab = 'observations') {
 
   const RENDER = {
     observations() {
-      const wrap = h('div', {}, h('p', { class: 'small muted' }, 'Each checkpoint has ', h('span', { class: 'src-tag collected' }, 'Collected information'), ' (facts from hotspots you discovered) and ',
+      const wrap = h('div', {}, h('p', { class: 'small muted' }, 'Each checkpoint has ', h('span', { class: 'src-tag collected' }, 'Collected information'), ' (the hotspots you discovered and their key terms – reopen a hotspot to reread it) and ',
         h('span', { class: 'src-tag own' }, 'My own observations'), '. Highlighted words are key vocabulary – hover or focus for the definition.'), savedNote());
       const grid = h('div', { class: 'grid2' }); wrap.append(grid);
       CHECKPOINTS.forEach(cp => {
@@ -110,7 +109,7 @@ export function openJournal(app, startTab = 'observations') {
           h('h3', {}, `${cp.n}. ${cp.title} `, h('span', { class: `status-pill ${st.complete ? 'ok' : 'todo'}` }, st.complete ? 'complete' : st.visited ? 'in progress' : 'not visited')),
           h('details', { class: 'more collected-box', open: found.length > 0 && found.length <= 3 },
             h('summary', {}, h('span', { class: 'src-tag collected' }, 'Collected information'), ` ${found.length}/${st.total} discoveries`),
-            found.length ? h('ul', { class: 'disc-list small' }, found.map(x => h('li', {}, h('strong', {}, x.title + ': '), h('span', { html: highlightVocab(x.sf) })))) : h('p', { class: 'small muted' }, 'No discoveries recorded yet.')),
+            found.length ? h('ul', { class: 'disc-list small' }, found.map(x => h('li', {}, h('strong', {}, x.title), x.ext ? h('span', { class: 'tag ext' }, 'enrichment') : null, ' – key terms: ', h('span', { html: highlightVocab((x.vocab || []).join(', ')) })))) : h('p', { class: 'small muted' }, 'No discoveries recorded yet.')),
           h('div', { class: 'own-box' },
             h('p', { class: 'small', style: { margin: '6px 0 4px' } }, h('span', { class: 'src-tag own' }, 'My own observations')),
             ftLines.length ? h('ul', { class: 'small ft-lines' }, ftLines.map(t => h('li', {}, '🔬 ', t))) : null,
@@ -235,7 +234,7 @@ export function openJournal(app, startTab = 'observations') {
         h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Final expedition summary'), h('p', {}, SUMMARY_PROMPT),
           textBox(store, 'observations', 'summary', 7, 'Start in the mouth…'),
           h('details', { class: 'more' }, h('summary', {}, 'Check your summary against a model sequence'),
-            h('p', { class: 'small' }, 'Mouth (teeth: mechanical digestion; salivary amylase: starch → sugars) → pharynx (epiglottis covers the trachea) → oesophagus (peristalsis) → stomach (churning; hydrochloric acid; protease begins protein digestion; mucus protects) → pyloric sphincter → duodenum (bile from the liver, stored in the gallbladder, neutralises acid and emulsifies lipids; pancreatic amylase, protease and lipase) → jejunum and ileum (enzymes complete digestion to glucose, amino acids, fatty acids and glycerol; absorption through villi into the blood; most water absorbed) → large intestine (more water and mineral ions absorbed; bacteria; faeces form) → rectum (stores faeces) → anus (egestion). The liver, gallbladder and pancreas are accessory organs: food does not pass through them.'))),
+            h('p', { class: 'small' }, 'Mouth (teeth: mechanical digestion; salivary amylase: starch → maltose) → pharynx (epiglottis covers the trachea) → oesophagus (peristalsis) → stomach (churning; hydrochloric acid; protease begins protein digestion; mucus protects) → pyloric sphincter → duodenum (bile from the liver, stored in the gallbladder, neutralises acid and emulsifies lipids; pancreatic amylase, protease and lipase) → jejunum and ileum (enzymes, including carbohydrases made by the lining, complete digestion to glucose, amino acids, fatty acids and glycerol; absorption through villi into the blood; most water absorbed) → large intestine (more water and mineral ions absorbed; bacteria; faeces form) → rectum (stores faeces) → anus (egestion). The liver, gallbladder and pancreas are accessory organs: food does not pass through them.'))),
         h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Export your journal'),
           h('p', { class: 'small' }, 'Create a report of your observations, predictions, investigations, answers, AO marks and badges. Print it, save it as PDF, or download it.'),
           h('div', { class: 'row' },

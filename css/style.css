@@ -48,7 +48,7 @@ button { cursor: pointer; }
 
 /* ---------- panels ---------- */
 .panel { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); z-index: 15; backdrop-filter: blur(4px); }
-#panel-left { top: 68px; left: 12px; width: 330px; max-height: calc(100% - 210px); overflow: auto; padding: 14px 16px; }
+#panel-left { top: 68px; left: 12px; width: 330px; max-height: min(calc(100% - 210px), var(--panel-max, 100vh)); overflow: auto; padding: 14px 16px; }
 #panel-left.collapsed { display: none; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .panel h3 { margin: 0; font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -336,7 +336,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   .brand { min-width: 0; } .brand div { display: none; }
   .progress { width: 70px; }
   #minimap-panel { width: 180px; }
-  #panel-left { width: calc(100% - 24px); max-height: 40%; }
+  #panel-left { width: calc(100% - 24px); max-height: min(40%, var(--panel-max, 100vh)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 html.reduce-motion * { transition: none !important; animation: none !important; }
@@ -540,3 +540,12 @@ body.mm-collapsed #tracker { max-height: calc(100% - 200px); }
 .tr-row .tr-bar { grid-column: 1 / -1; height: 8px; }
 .tr-note { text-align: right; font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-height: 760px) { #tracker { max-height: calc(100% - 200px); } }
+.link-check { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.link-check h4 { margin: 0 0 4px; font-size: 0.95rem; }
+.link-check .chains li { margin-bottom: 6px; }
+.link-check .weak { color: var(--muted); }
+.link-check .strong { font-weight: 600; }
+.mini-chart .sim-mark { fill: var(--warn); font-style: italic; }
+table.data caption { caption-side: top; text-align: left; font-size: .78rem; color: var(--warn); font-style: italic; padding-bottom: 4px; }
+.tag.gcse { border-color: var(--accent); color: var(--accent); }
+#scene:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }

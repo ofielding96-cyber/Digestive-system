@@ -1,4 +1,4 @@
-import { h, openModal, toast } from './dom.js';
+import { h, openModal, toast, autosave } from './dom.js';
 import { renderQuestion } from './quiz.js';
 import { invDone } from '../core/progress.js';
 
@@ -7,7 +7,7 @@ export const INV_INFO = {
   A: { title: 'Investigation A: Temperature and enzyme activity', short: 'Change the temperature, watch enzyme and substrate molecules, and plot rate against temperature. Find the optimum and see denaturation.' },
   B: { title: 'Investigation B: Effect of pH on amylase (required practical)', short: 'A virtual version of the AQA required practical: buffers, starch, amylase, iodine on a spotting tile, a water bath and a timer.' },
   C: { title: 'Investigation C: Bile, emulsification and lipase', short: 'Compare lipid digestion with and without bile and lipase. Separate physical digestion (emulsification) from chemical digestion.' },
-  D: { title: 'Investigation D: Food tests lab', short: 'Benedict’s, iodine, Biuret and Sudan III tests on known samples and an unknown food. Includes safety guidance.' }
+  D: { title: 'Investigation D: Food tests (required practical)', short: 'A virtual version of the AQA required practical: Benedict’s, iodine, Biuret and Sudan III tests on known samples and an unknown food. Includes sample preparation and safety guidance.' }
 };
 
 export function openInvestigationMenu(app) {
@@ -35,7 +35,7 @@ export function openInvestigation(app, id) {
 function predictionBox(app, id, prompt) {
   const ta = h('textarea', { rows: 3, 'aria-label': prompt, placeholder: 'I predict that… because…' });
   ta.value = app.store.inv(id).prediction || '';
-  let t; ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => app.store.setInv(id, { prediction: ta.value }), 400); });
+  autosave(ta, (v) => app.store.setInv(id, { prediction: v }), 400);
   return h('div', { class: 'step active' }, h('h4', {}, '1. Predict'), h('p', { class: 'small' }, prompt), ta);
 }
 function completion(app, id, checks, statusEl) {
@@ -50,13 +50,13 @@ const virtualNote = () => h('p', { class: 'virtual-note' }, 'VIRTUAL RESULTS: ge
 const done = (app, q) => !!app.store.answer(q)?.done;
 
 /** simple SVG plot */
-export function plot({ w = 330, h: hh = 200, xMin, xMax, xStep, yMax, xLabel, yLabel, series }) {
+export function plot({ w = 330, h: hh = 200, xMin, xMax, xStep, yMax, xLabel, yLabel, series, note = 'Simulated data' }) {
   const X = (x) => 44 + (x - xMin) / (xMax - xMin) * (w - 56), Y = (y) => hh - 30 - Math.min(y, yMax) / yMax * (hh - 46);
-  let s = `<svg viewBox="0 0 ${w} ${hh}" class="mini-chart" role="img" aria-label="Graph of ${yLabel} against ${xLabel}. ${series.map(se => se.pts.map(p => `${p[0]}: ${typeof p[1] === 'number' ? +p[1].toFixed(3) : p[1]}`).join('; ')).join(' | ')}">`;
+  let s = `<svg viewBox="0 0 ${w} ${hh}" class="mini-chart" role="img" aria-label="${note ? note + ' (virtual model, not real results). ' : ''}Graph of ${yLabel} against ${xLabel}. ${series.map(se => se.pts.map(p => `${p[0]}: ${typeof p[1] === 'number' ? +p[1].toFixed(3) : p[1]}`).join('; ')).join(' | ')}">`;
   s += `<line x1="44" y1="${hh - 30}" x2="${w - 8}" y2="${hh - 30}" class="ax"/><line x1="44" y1="${hh - 30}" x2="44" y2="10" class="ax"/>`;
   for (let x = xMin; x <= xMax + 1e-9; x += xStep) s += `<text x="${X(x) - 5}" y="${hh - 16}" class="tk">${+x.toFixed(2)}</text>`;
   for (let k = 0; k <= 4; k++) { const y = yMax * k / 4; s += `<text x="2" y="${Y(y) + 3}" class="tk">${+y.toPrecision(2)}</text><line x1="44" x2="${w - 8}" y1="${Y(y)}" y2="${Y(y)}" class="grid"/>`; }
-  s += `<text x="${w / 2 - 30}" y="${hh - 2}" class="tk">${xLabel}</text><text x="46" y="9" class="tk">${yLabel}</text>`;
+  s += `<text x="${w / 2 - 30}" y="${hh - 2}" class="tk">${xLabel}</text><text x="46" y="9" class="tk">${yLabel}</text>${note ? `<text x="${w - 8}" y="9" class="tk sim-mark" text-anchor="end">${note}</text>` : ''}`;
   series.forEach((se, i) => {
     const p = [...se.pts].sort((a, b) => a[0] - b[0]);
     if (p.length > 1 && se.line !== false) s += `<polyline points="${p.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')}" class="ln s${i}"/>`;
@@ -154,8 +154,8 @@ function invB(app, stage, side, ctx) {
   const log = h('p', { class: 'small bench-log', role: 'status', 'aria-live': 'polite' });
   const sel = h('select', { 'aria-label': 'pH buffer solution' }, PHS.map(p => h('option', { value: p }, `pH ${p} buffer`))); sel.value = '7';
   const b1 = h('button', { class: 'btn small' }, '1. Add iodine to spotting tile');
-  const b2 = h('button', { class: 'btn small' }, '2. Warm tubes in water bath (30 °C)');
-  const b3 = h('button', { class: 'btn small' }, '3. Mix: buffer + starch, then add amylase & start timer');
+  const b2 = h('button', { class: 'btn small' }, '2. Warm tubes in water bath (35 °C, 5 min)');
+  const b3 = h('button', { class: 'btn small' }, '3. Add starch to amylase + buffer, mix & start timer');
   const b4 = h('button', { class: 'btn small primary' }, '4. Take a sample now');
   const b5 = h('button', { class: 'btn small' }, '5. Iodine stayed orange-brown – record time');
   const b6 = h('button', { class: 'btn small' }, 'Reset for next run');
@@ -164,10 +164,9 @@ function invB(app, stage, side, ctx) {
     const wells = Array.from({ length: 12 }, (_, i) => { const smp = st.samples[i]; const x = 32 + (i % 4) * 34, y = 210 + Math.floor(i / 4) * 34;
       return `<circle cx="${x}" cy="${y}" r="13" fill="${smp === undefined ? (st.step >= 1 ? '#c8782a' : '#e8eef2') : wellCol(smp)}" stroke="#90a4b0"/>${smp !== undefined ? `<text x="${x - 8}" y="${y + 26}" class="tk">${(i + 1) * 10}s</text>` : ''}`; }).join('');
     svg.innerHTML = `<svg viewBox="0 0 330 330" role="img" aria-label="Virtual lab bench: water bath with three tubes, spotting tile with ${st.samples.length} samples taken. ${st.samples.length ? 'Latest sample is ' + (st.samples[st.samples.length - 1] ? 'blue-black (starch present).' : 'orange-brown (no starch).') : ''}">
-      <rect x="170" y="40" width="150" height="110" rx="8" fill="#1d4a66" stroke="#7fb8d8"/><text x="182" y="58" class="tk">Water bath 30 °C ${st.warmed ? '✓' : ''}</text>
-      <rect x="190" y="70" width="18" height="70" rx="8" fill="#d8eef8" stroke="#fff"/><text x="199" y="160" class="tk" text-anchor="middle">starch</text>
-      <rect x="230" y="70" width="18" height="70" rx="8" fill="#f0e6ff" stroke="#fff"/><text x="239" y="174" class="tk" text-anchor="middle">amylase</text>
-      <rect x="270" y="70" width="18" height="70" rx="8" fill="#e6ffe6" stroke="#fff"/><text x="279" y="160" class="tk" text-anchor="middle">pH ${st.pH}</text>
+      <rect x="170" y="40" width="150" height="110" rx="8" fill="#1d4a66" stroke="#7fb8d8"/><text x="182" y="58" class="tk">Water bath 35 °C ${st.warmed ? '✓' : ''}</text>
+      <rect x="205" y="70" width="18" height="70" rx="8" fill="#d8eef8" stroke="#fff"/><text x="214" y="160" class="tk" text-anchor="middle">starch</text>
+      <rect x="262" y="70" width="18" height="70" rx="8" fill="#ebeaf2" stroke="#fff"/><text x="271" y="160" class="tk" text-anchor="middle">amylase +</text><text x="271" y="174" class="tk" text-anchor="middle">pH ${st.pH} buffer</text>
       ${st.step >= 3 ? '<rect x="290" y="70" width="0" height="0"/>' : ''}
       <rect x="10" y="185" width="150" height="120" rx="10" fill="#f2f5f7" stroke="#90a4b0"/><text x="12" y="180" class="tk">Spotting tile (iodine)</text>${wells}
       <rect x="170" y="190" width="150" height="40" rx="6" fill="#0e1a22" stroke="#4a6274"/><text x="178" y="214" class="tk">${st.running ? 'Timer running' : 'Timer stopped'}</text>
@@ -176,8 +175,8 @@ function invB(app, stage, side, ctx) {
     b1.disabled = st.step !== 0; b2.disabled = st.step !== 1; b3.disabled = st.step !== 2; b4.disabled = !st.running || st.samples.length >= 12; b5.disabled = !st.running; sel.disabled = st.step > 0;
   };
   b1.onclick = () => { st.step = 1; log.textContent = 'A drop of iodine solution is now in each well (orange-brown).'; render(); };
-  b2.onclick = () => { st.step = 2; st.warmed = true; log.textContent = 'Tubes left in the water bath for 5 minutes (simulated) so all solutions reach 30 °C. This controls temperature.'; render(); };
-  b3.onclick = () => { st.step = 3; st.running = true; st.t = 0; st.samples = []; st.pH = Number(sel.value); st.target = phTime(st.pH) * (0.9 + Math.random() * 0.2); log.textContent = `Mixed at pH ${st.pH}. Timer started. Take a sample every 10 seconds.`; render(); };
+  b2.onclick = () => { st.step = 2; st.warmed = true; log.textContent = 'Amylase + buffer (one tube) and starch (another tube) left in the water bath at 35 °C for 5 minutes (simulated). This controls temperature.'; render(); };
+  b3.onclick = () => { st.step = 3; st.running = true; st.t = 0; st.samples = []; st.pH = Number(sel.value); st.target = phTime(st.pH) * (0.9 + Math.random() * 0.2); log.textContent = `Starch added to amylase + pH ${st.pH} buffer and mixed. Timer started. Take a sample every 10 seconds.`; render(); };
   b4.onclick = () => { const n = st.samples.length + 1, tt = n * 10; st.samples.push(tt < st.target); st.t = Math.max(st.t, tt); log.textContent = `Sample at ${tt} s: ${tt < st.target ? 'blue-black – starch still present.' : 'orange-brown – no starch left.'}`; render(); };
   b5.onclick = () => {
     const firstOrange = st.samples.findIndex(x => !x);
@@ -202,7 +201,7 @@ function invB(app, stage, side, ctx) {
   const drawTable = () => {
     table.innerHTML = '';
     const rows = PHS.filter(p => s.results[p]?.length);
-    table.append(h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, 'pH'), h('th', {}, 'Time 1 / s'), h('th', {}, 'Time 2 / s'), h('th', {}, 'Time 3 / s'), h('th', {}, 'Mean / s'), h('th', {}, 'Rate = 1/mean (s⁻¹)'))),
+    table.append(h('table', { class: 'data' }, h('caption', {}, 'Simulated results (virtual model – not real data)'), h('thead', {}, h('tr', {}, h('th', {}, 'pH'), h('th', {}, 'Time 1 / s'), h('th', {}, 'Time 2 / s'), h('th', {}, 'Time 3 / s'), h('th', {}, 'Mean / s'), h('th', {}, 'Rate = 1/mean (s⁻¹)'))),
       h('tbody', {}, rows.map(p => { const r = s.results[p], m = mean(r); return h('tr', {}, h('td', {}, p), [0, 1, 2].map(i => h('td', {}, r[i] ?? '')), h('td', {}, m ? m.toFixed(0) : '>120'), h('td', {}, m ? (1 / m).toFixed(4) : '<0.008')); }))));
     graph.innerHTML = plot({ xMin: 4, xMax: 9, xStep: 1, yMax: 0.05, xLabel: 'pH', yLabel: 'Rate / s⁻¹', series: [{ pts: rows.map(p => [p, mean(s.results[p]) ? 1 / mean(s.results[p]) : 0]) }] });
   };
@@ -214,8 +213,8 @@ function invB(app, stage, side, ctx) {
   side.append(virtualNote(), h('div', { class: 'step' }, h('h4', {}, 'Equipment'), h('p', { class: 'small' }, 'Starch solution, amylase solution, pH buffer solutions, iodine solution, spotting tile, water bath (or beaker of water + thermometer), stop clock/timer, test tubes, pipettes/syringes, dropping pipette.')),
     predictionBox(app, id, 'Predict how pH will affect the time taken for amylase to break down the starch. At which pH do you expect the fastest rate?'),
     h('div', { class: 'step' }, h('h4', {}, '2. Method (follow the steps on the bench)'), h('ol', { class: 'small' },
-      h('li', {}, 'Put a drop of iodine solution in each well of the spotting tile.'), h('li', {}, 'Put starch, amylase and buffer in separate tubes in a water bath at 30 °C for 5 minutes.'),
-      h('li', {}, 'Add buffer and starch together, add amylase, mix and start the timer.'), h('li', {}, 'Every 10 seconds, put one drop of the mixture into a new well of iodine.'),
+      h('li', {}, 'Put a drop of iodine solution in each well of the spotting tile.'), h('li', {}, 'Put amylase solution and a pH buffer together in one tube, and starch solution in another. Leave both in a water bath at about 35 °C for 5 minutes.'),
+      h('li', {}, 'Add the starch to the amylase + buffer, mix and start the stop clock.'), h('li', {}, 'Every 10 seconds, put one drop of the mixture into a new well of iodine.'),
       h('li', {}, 'When the iodine stays orange-brown, record the time. Repeat at each pH, and repeat each pH (ideally 3 times).'))),
     h('div', { class: 'step' }, h('h4', {}, '3. Results'), table, graph),
     h('div', { class: 'step' }, h('h4', {}, '4. Analyse & evaluate'),
@@ -273,7 +272,7 @@ function invC(app, stage, side, ctx) {
   const drawTable = () => {
     const rows = [['--', 'No bile, no lipase'], ['B-', 'Bile only'], ['-L', 'Lipase only'], ['BL', 'Bile + lipase']];
     table.innerHTML = '';
-    table.append(h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, 'Condition'), h('th', {}, 'Relative surface area'), h('th', {}, 'Rate of digestion (model)'))),
+    table.append(h('table', { class: 'data' }, h('caption', {}, 'Simulated results (virtual model – not real data)'), h('thead', {}, h('tr', {}, h('th', {}, 'Condition'), h('th', {}, 'Relative surface area'), h('th', {}, 'Rate of digestion (model)'))),
       h('tbody', {}, rows.map(([k, l]) => h('tr', {}, h('td', {}, l), h('td', {}, s.seen[k] ? `×${s.seen[k].sa}` : '—'), h('td', {}, s.seen[k] ? String(s.seen[k].rate) : '—'))))));
   };
   const status = h('div');
@@ -366,7 +365,7 @@ function invD(app, stage, side) {
   const pos = (sample, test) => { const o = s.obs[`${sample}:${test}`]; if (!o) return '—'; return SAMPLES[sample].has[test] ? `${o} → positive` : `${o} → negative`; };
   const drawTable = () => {
     table.innerHTML = '';
-    table.append(h('table', { class: 'data small' }, h('thead', {}, h('tr', {}, h('th', {}, 'Sample'), ...Object.values(TESTS).map(t => h('th', {}, t.name.split(' (')[0])))),
+    table.append(h('table', { class: 'data small' }, h('caption', {}, 'Simulated observations (virtual model – not real data)'), h('thead', {}, h('tr', {}, h('th', {}, 'Sample'), ...Object.values(TESTS).map(t => h('th', {}, t.name.split(' (')[0])))),
       h('tbody', {}, Object.entries(SAMPLES).map(([k, v]) => h('tr', {}, h('td', {}, v.name), ...Object.keys(TESTS).map(t => h('td', {}, pos(k, t))))))));
   };
   const status = h('div');
@@ -375,6 +374,11 @@ function invD(app, stage, side) {
     ['Unknown identified', () => done(app, 'invD_id')], ['Safety question', () => done(app, 'invD_safe')], ['Evaluation (self-assessed)', () => done(app, 'invD_eval')]];
   const refresh = () => completion(app, id, checks, status);
   side.append(virtualNote(), h('div', { class: 'step' }, h('h4', {}, 'Your task'), h('p', { class: 'small' }, 'Test each known sample with its test (positive control) and with water (negative control), so you know what positive and negative results look like. Then test unknown food X with all four tests.')),
+    h('div', { class: 'step' }, h('h4', {}, 'Preparing a food sample (real lab)'), h('ol', { class: 'small' },
+      h('li', {}, 'Grind a small amount of food with distilled water using a pestle and mortar.'),
+      h('li', {}, 'Transfer to a beaker, stir with more distilled water, then filter to remove solids.'),
+      h('li', {}, 'Use about 2 cm³ of the filtrate in a clean test tube for each test.')),
+      h('p', { class: 'small muted' }, 'In this virtual lab the samples are already prepared.')),
     h('div', { class: 'step' }, h('h4', {}, 'Results table'), table),
     h('div', { class: 'step' }, h('h4', {}, 'Interpret & evaluate'),
       renderQuestion({ id: 'invD_id', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Use your results. Which nutrients does unknown food X contain?', options: [{ t: 'Reducing sugar, starch and protein (no lipid)', ok: true, fb: 'Correct.' }, { t: 'Only starch', ok: false, fb: 'Check the Benedict’s and Biuret results.' }, { t: 'Lipid and protein', ok: false, fb: 'Check the Sudan III result.' }, { t: 'Nothing – all tests were negative', ok: false, fb: 'Several tests were positive.' }] }, app.store, { onDone: refresh }),

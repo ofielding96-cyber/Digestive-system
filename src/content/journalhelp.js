@@ -15,7 +15,7 @@ export const SYLLABLES = {
 
 export const OBS_HELP = {
   c1: { starters: ['The teeth broke the bread into…', 'This increased the…', 'Saliva contains…, which…', 'The tongue…'],
-    ideas: ['Chewing is mechanical digestion: it increases surface area but does not change the molecules.', 'Salivary amylase begins to break starch into sugars (chemical digestion).', 'Saliva lubricates the bolus for swallowing.'] },
+    ideas: ['Chewing is mechanical digestion: it increases surface area but does not change the molecules.', 'Salivary amylase begins to break starch into maltose, a sugar (chemical digestion).', 'Saliva lubricates the bolus for swallowing.'] },
   c2: { starters: ['The muscle behind the bolus…', 'Peristalsis is…', 'The oesophagus does not…'],
     ideas: ['Peristalsis is a wave of muscle contraction that pushes the bolus along.', 'The oesophagus transports food; it does not digest it.', 'Peristalsis works against gravity.'] },
   c3: { starters: ['The stomach wall was…', 'The acid…', 'The protease…', 'The mucus…'],

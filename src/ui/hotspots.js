@@ -68,7 +68,8 @@ export class HotspotLayer {
     const cam = this.camera, W = window.innerWidth, H = window.innerHeight;
     cam.getWorldDirection(_w);
     this.frame++;
-    if (this.frame % 30 === 1 || !this._blocked) this._blocked = this.blockedRects();
+    // refresh the fixed-UI rectangles by time as well as frames, so slow devices do not use stale panel sizes
+    if (this.frame % 30 === 1 || !this._blocked || time - (this._blockedT ?? -1) > 0.25) { this._blocked = this.blockedRects(); this._blockedT = time; }
     const blocked = this._blocked;
     const safe = { x0: 14, y0: 66, x1: W - 14, y1: H - 14 };
     const cands = [];
@@ -117,8 +118,11 @@ export class HotspotLayer {
       const it = c.it;
       c.band = c.dist < NEAR ? 'near' : c.dist < MID ? 'mid' : 'far';
       c.ds = c.band === 'far' ? DOT_SMALL : DOT;
-      const dotR = { x0: c.x - c.ds / 2 - 3, y0: c.y - c.ds / 2 - 3, x1: c.x + c.ds / 2 + 3, y1: c.y + c.ds / 2 + 3 };
-      if (placed.some(p => dotR.x0 < p.x1 && dotR.x1 > p.x0 && dotR.y0 < p.y1 && dotR.y1 > p.y0)) { this.hide(it); continue; }
+      // use the 40 px hit area for full-size markers so touch/click targets never overlap
+      const hr = c.band === 'far' ? c.ds / 2 + 3 : 20;
+      const dotR = { x0: c.x - hr, y0: c.y - hr, x1: c.x + hr, y1: c.y + hr };
+      const hit = (p) => dotR.x0 < p.x1 && dotR.x1 > p.x0 && dotR.y0 < p.y1 && dotR.y1 > p.y0;
+      if (placed.some(hit) || blocked.some(hit)) { this.hide(it); continue; }
       placed.push(dotR); kept.push(c);
       it.btn.hidden = false; it.visible = true;
       it.btn.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px)`;
@@ -142,7 +146,7 @@ export class HotspotLayer {
           if (!overlaps(r)) { side = s; placed.push(r); labels++; break; }
         }
       }
-      it.btn.dataset.side = side || '';
+      if (it.btn.dataset.side !== (side || '')) it.btn.dataset.side = side || ''; // write only on change (avoids per-frame style recalculation)
       it.btn.classList.toggle('labelled', !!side);
     }
     this.items.forEach(it => it.btn.classList.toggle('targeted', it === best && this.locked));

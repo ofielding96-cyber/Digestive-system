@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, autosave } from './dom.js';
 
 // Renders any question type and records the pupil's response in the store.
 // Written answers are SELF-ASSESSED against indicative marking points – the
@@ -94,11 +94,14 @@ export function renderQuestion(q, store, { onDone, compact = false } = {}) {
       const marks = items.map((x, i) => x === q.items[i]);
       const n = marks.filter(Boolean).length;
       const attempts = (rec().attempts || 0) + 1;
+      // marks come from the FIRST attempt only: full marks, or 1 fewer if it had one pair of items swapped
+      const firstN = attempts === 1 ? n : (rec().firstN ?? 0);
+      if (attempts === 1) store.setAnswer(q.id, { firstN: n });
       draw(marks);
       if (n === items.length) {
         fb.className = 'feedback good'; fb.textContent = '✔ ' + (q.fb || 'Perfect sequence.');
         check.disabled = true; reveal.hidden = true;
-        finish({ attempts, correct: true, correctFirst: attempts === 1, score: attempts === 1 ? q.marks : Math.max(0, q.marks - 1), order: items.slice() });
+        finish({ attempts, correct: true, correctFirst: attempts === 1, score: attempts === 1 ? q.marks : (firstN >= items.length - 2 ? Math.max(0, q.marks - 1) : 0), order: items.slice() });
       } else {
         const firstWrong = marks.indexOf(false);
         fb.className = 'feedback bad';
@@ -140,11 +143,13 @@ export function renderQuestion(q, store, { onDone, compact = false } = {}) {
       if (sels.some(s => !s.value)) { fb.className = 'feedback'; fb.textContent = 'Choose an answer for every row first.'; return; }
       const n = mark(), attempts = (rec().attempts || 0) + 1;
       const picks = sels.map(s => s.value);
-      const score = Math.round(n / q.pairs.length * (q.marks || q.pairs.length));
+      // marks come from the FIRST attempt only (1 mark per correct row, scaled to the question's marks)
+      const score = attempts === 1 ? Math.round(n / q.pairs.length * (q.marks || q.pairs.length)) : (rec().firstScore ?? 0);
+      if (attempts === 1) store.setAnswer(q.id, { firstScore: score });
       if (n === q.pairs.length) {
-        fb.className = 'feedback good'; fb.textContent = '✔ All correct.';
+        fb.className = 'feedback good'; fb.textContent = '✔ All correct. ' + (q.fb || '');
         sels.forEach(s => s.disabled = true); check.disabled = true; reveal.hidden = true;
-        finish({ attempts, correct: true, correctFirst: attempts === 1, score: attempts === 1 ? q.marks : score, picks });
+        finish({ attempts, correct: true, correctFirst: attempts === 1, score, picks });
       } else {
         fb.className = 'feedback bad'; fb.textContent = `${n} of ${q.pairs.length} correct. Change the rows marked ✘ and check again.`;
         store.setAnswer(q.id, { attempts, picks });
@@ -155,7 +160,7 @@ export function renderQuestion(q, store, { onDone, compact = false } = {}) {
       sels.forEach((s, i) => { s.value = q.pairs[i].answer; s.disabled = true; }); mark();
       fb.className = 'feedback'; fb.textContent = 'Answers shown. Cover them up and test yourself again later.';
       check.disabled = true; reveal.hidden = true;
-      finish({ attempts: rec().attempts, correct: false, score: 0, picks: sels.map(s => s.value) });
+      finish({ attempts: rec().attempts, correct: false, score: rec().firstScore ?? 0, picks: sels.map(s => s.value) });
     });
     wrap.append(tbl, h('div', { class: 'row' }, check, reveal));
   }
@@ -167,7 +172,7 @@ export function renderQuestion(q, store, { onDone, compact = false } = {}) {
     const wc = h('span', { class: 'wordcount' });
     const upd = () => { wc.textContent = `${ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0} words`; };
     upd();
-    let t; ta.addEventListener('input', () => { upd(); clearTimeout(t); t = setTimeout(() => store.setAnswer(q.id, { text: ta.value }), 400); });
+    autosave(ta, (v) => store.setAnswer(q.id, { text: v }), 400, upd);
     const showBtn = h('button', { class: 'btn primary', type: 'button' }, extended ? 'Show indicative content & levels' : 'Show marking points');
     const scheme = h('div', { class: 'scheme', hidden: true });
     wrap.append(ta, h('div', { class: 'row' }, showBtn, wc), scheme);
@@ -184,6 +189,7 @@ export function renderQuestion(q, store, { onDone, compact = false } = {}) {
         return h('label', { class: 'point', for: `${q.id}-p${i}` }, cb, h('span', {}, p));
       });
       scheme.append(h('div', { class: 'points' }, boxes));
+      if (extended || q.cmd === 'Explain' || q.cmd === 'Evaluate' || q.cmd === 'Plan') scheme.append(linkCheck(ta.value, q));
       let levelSel = null, markSel = null;
       if (extended) {
         scheme.append(h('h4', {}, 'Level descriptors'));
@@ -226,4 +232,26 @@ export function renderQuestion(q, store, { onDone, compact = false } = {}) {
   }
   function short() { writing(false); }
   function extended() { writing(true); }
+}
+
+
+// ---- linked-explanation check (extended / explain answers) ----
+// Counts causal links in the pupil's own answer and shows how to turn a statement into a linked explanation.
+const LINKS = /\b(because|so that|so|therefore|which means|this means|meaning|as a result|this increases|this decreases|which increases|which decreases|leading to|allows|this allows|in order to|due to)\b/gi;
+export function countLinks(text) { return (String(text).match(LINKS) || []).length; }
+function linkCheck(text, q) {
+  const sentences = String(text).split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
+  const linked = sentences.filter(x => countLinks(x) > 0).length;
+  const box = h('div', { class: 'link-check' },
+    h('h4', {}, 'Linking check'),
+    h('p', { class: 'small' }, sentences.length
+      ? `${linked} of your ${sentences.length} sentence${sentences.length === 1 ? '' : 's'} use a linking word (because, so, therefore, which means…). `
+      : 'No sentences found yet. ',
+      linked < Math.max(2, Math.ceil(sentences.length / 2))
+        ? 'Higher-level answers link each point to its consequence. Try rewriting a statement as: feature → so / because → effect on digestion or absorption.'
+        : 'Good – your answer links ideas. Check each link is scientifically correct and leads to the question’s point.'));
+  if (q.chains && q.chains.length) box.append(h('ul', { class: 'small chains' }, q.chains.map(([weak, strong]) =>
+    h('li', {}, h('span', { class: 'weak' }, 'Statement: ', weak), h('br'), h('span', { class: 'strong' }, 'Linked: ', strong)))));
+  box.append(h('p', { class: 'small muted' }, 'This check only counts linking words – it cannot judge whether the science is correct. Use the marking points for that.'));
+  return box;
 }
